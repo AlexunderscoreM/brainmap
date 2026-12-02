@@ -1,0 +1,36 @@
+import type { Theme } from './types';
+
+export const cosmos: Theme = {
+  id: 'cosmos',
+  name: 'Cosmos',
+  node: 'planet',
+  island: 'sun',
+  background: 'stars',
+  colors: {
+    bg: '#000004',
+    bg2: '#0a0f24',
+    regions: ['#4da3ff', '#ff7b54', '#9cff6b', '#c77dff', '#ffd23f', '#3ee6c1', '#ff5d8f', '#a0a8ff'],
+    island: '#ffb347',
+    islandAccent: '#fff1c1',
+    github: '#9fd3ff',
+    drive: '#ffe28a',
+    unknown: '#3c4252',
+    edge: '#5b6b9a',
+    edgeManual: '#ffb347',
+    progressLow: '#ff5d5d',
+    progressHigh: '#7dff9a',
+    highlight: '#ffffff',
+  },
+  effects: { bloom: 0.9, ambient: 0.15, key: 2.2, motion: 1, fog: false },
+  ui: {
+    font: "'Inter', system-ui, sans-serif",
+    mono: "'JetBrains Mono', ui-monospace, monospace",
+    text: '#e8eeff',
+    muted: '#8b95b5',
+    panelBg: 'rgba(6, 10, 24, 0.85)',
+    panelBorder: 'rgba(120, 150, 255, 0.3)',
+    accent: '#ffb347',
+    radius: '10px',
+    labelBg: 'rgba(0, 0, 10, 0.6)',
+  },
+};

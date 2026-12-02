@@ -1,0 +1,36 @@
+import type { Theme } from './types';
+
+export const neural: Theme = {
+  id: 'neural',
+  name: 'Neural',
+  node: 'neuron',
+  island: 'core',
+  background: 'nebula',
+  colors: {
+    bg: '#07040f',
+    bg2: '#1a0b2e',
+    regions: ['#b06bff', '#3fe0d0', '#ff6fb5', '#7aa2ff', '#ffd166', '#6dffa0', '#ff8a5c', '#c9f'],
+    island: '#2a1450',
+    islandAccent: '#e3b8ff',
+    github: '#3fe0d0',
+    drive: '#ffd166',
+    unknown: '#5b5470',
+    edge: '#8c6bff',
+    edgeManual: '#ff6fb5',
+    progressLow: '#4b2a7a',
+    progressHigh: '#7dfff0',
+    highlight: '#ffffff',
+  },
+  effects: { bloom: 1.2, ambient: 0.35, key: 0.8, motion: 1, fog: true },
+  ui: {
+    font: "'Inter', system-ui, sans-serif",
+    mono: "'JetBrains Mono', ui-monospace, monospace",
+    text: '#ece6ff',
+    muted: '#9a8fb8',
+    panelBg: 'rgba(16, 8, 30, 0.82)',
+    panelBorder: 'rgba(176, 107, 255, 0.35)',
+    accent: '#b06bff',
+    radius: '14px',
+    labelBg: 'rgba(20, 10, 40, 0.65)',
+  },
+};

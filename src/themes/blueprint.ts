@@ -1,0 +1,36 @@
+import type { Theme } from './types';
+
+export const blueprint: Theme = {
+  id: 'blueprint',
+  name: 'Blueprint',
+  node: 'wire',
+  island: 'wireframe',
+  background: 'grid',
+  colors: {
+    bg: '#0b2a4a',
+    bg2: '#123b63',
+    regions: ['#7fd4ff', '#ffffff', '#a8e6ff', '#ffe08a', '#9dffcf', '#ffb3b3', '#d0b8ff', '#c8f0ff'],
+    island: '#7fd4ff',
+    islandAccent: '#ffffff',
+    github: '#ffffff',
+    drive: '#ffe08a',
+    unknown: '#5a7fa3',
+    edge: '#7fd4ff',
+    edgeManual: '#ffe08a',
+    progressLow: '#5a7fa3',
+    progressHigh: '#ffffff',
+    highlight: '#ffe08a',
+  },
+  effects: { bloom: 0, ambient: 1, key: 0, motion: 0.3, fog: false },
+  ui: {
+    font: "'JetBrains Mono', ui-monospace, monospace",
+    mono: "'JetBrains Mono', ui-monospace, monospace",
+    text: '#e6f6ff',
+    muted: '#8fb6d6',
+    panelBg: 'rgba(11, 42, 74, 0.92)',
+    panelBorder: 'rgba(127, 212, 255, 0.6)',
+    accent: '#ffe08a',
+    radius: '0px',
+    labelBg: 'rgba(11, 42, 74, 0.8)',
+  },
+};
