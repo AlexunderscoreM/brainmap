@@ -153,10 +153,10 @@ ul.plain, ul.warnings { padding-left: 18px; }
 .node-label.selected { outline: 1px solid var(--accent); }
 .node-pct { font-size: 11px; color: var(--muted); }
 .region-label { font-family: var(--font); font-size: 22px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.15em; opacity: 0.85; white-space: nowrap; text-shadow: 0 0 12px rgba(0, 0, 0, 0.8); user-select: none; }
-.file-label { font-family: var(--mono); font-size: 11px; padding: 1px 6px; border-radius: 4px; background: var(--labelBg); color: var(--text); white-space: nowrap; user-select: none; }
+.file-label { font-family: var(--mono); font-size: 11px; padding: 1px 6px; border-radius: 4px; background: var(--labelBg); color: var(--text); white-space: nowrap; max-width: 24ch; overflow: hidden; text-overflow: ellipsis; user-select: none; }
 
 .drive-label { font-family: var(--font); font-size: 11px; line-height: 1.2; padding: 1px 7px; border-radius: 999px; background: var(--drive); color: #111; font-weight: 600; white-space: nowrap; user-select: none; }
-.file-label.selected { outline: 1px solid var(--accent); }
+.file-label.selected { outline: 1px solid var(--accent); max-width: none; }
 [data-theme='voxel'] .node-label, [data-theme='voxel'] .region-label { border-radius: 0; }
 
 @media (max-width: 760px) {
