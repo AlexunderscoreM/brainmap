@@ -1,10 +1,10 @@
 import { useMemo, useRef, useState } from 'react';
 import { useFrame, type ThreeEvent } from '@react-three/fiber';
-import { Html } from '@react-three/drei';
 import * as THREE from 'three';
 import type { Project } from '../core/types';
 import type { Theme } from '../themes';
 import { DriveLink } from './DriveLink';
+import { Label } from './Label';
 import { pixelTexture, progressColor } from './util';
 import { seeded } from '../core/text';
 
@@ -65,23 +65,22 @@ export function ProjectNode({ project, theme, regionColor, selected, dimmed, isN
           <sphereGeometry args={[1.1, 8, 8]} />
         </mesh>
       </group>
-      {/* An open project's hubs are drawn with its files (FileNodes), which this group's scale must not move.
-          Hidden, not unmounted: see the label below. */}
-      <group visible={!selected}>
-        <DriveLink project={project} theme={theme} open={false} dimmed={dimmed} hidden={selected} onSelect={onSelect} />
-      </group>
+      {/* An open project's hubs are drawn with its files (FileNodes), which this group's scale must not move. */}
+      {!selected && <DriveLink project={project} theme={theme} open={false} dimmed={dimmed} onSelect={onSelect} />}
       {(isNew || selected) && <Halo color={selected ? theme.colors.highlight : theme.colors.progressHigh} />}
-      {/* Always mounted (toggling drei <Html> mount/unmount races React 19's commit); visibility via CSS. */}
-      <Html position={[0, theme.node === 'block' ? 3 : 1.5, 0]} center distanceFactor={selected ? 9 : 22} style={{ pointerEvents: 'none' }} zIndexRange={[10, 0]}>
-        <div className={`node-label${selected ? ' selected' : ''}`} style={{ display: (showLabel || hover || selected) && !dimmed ? undefined : 'none' }}>
-          <span className="node-name">{project.name}</span>
-          <span className="node-pct">
-            {pct}
-            {delta ? <b className={delta > 0 ? 'up' : 'down'}> {delta > 0 ? '+' : ''}{Math.round(delta * 100)}%</b> : null}
-            {isNew ? <b className="up"> new</b> : null}
-          </span>
-        </div>
-      </Html>
+      <Label
+        position={[0, theme.node === 'block' ? 3 : 1.5, 0]}
+        factor={selected ? 9 : 22}
+        z={[0, 10]}
+        className={`node-label${selected ? ' selected' : ''}`}
+        hidden={!(showLabel || hover || selected) || dimmed}
+        text={[
+          ['node-name', project.name],
+          ['node-pct', pct],
+          ...(delta ? [[delta > 0 ? 'node-pct up' : 'node-pct down', ` ${delta > 0 ? '+' : ''}${Math.round(delta * 100)}%`] as [string, string]] : []),
+          ...(isNew ? [['node-pct up', ' new'] as [string, string]] : []),
+        ]}
+      />
     </group>
   );
 }

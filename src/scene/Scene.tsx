@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef } from 'react';
 import { Canvas } from '@react-three/fiber';
-import { CameraControls, Html } from '@react-three/drei';
+import { CameraControls } from '@react-three/drei';
 import { Bloom, EffectComposer } from '@react-three/postprocessing';
 import type { Model } from '../core/types';
 import type { Theme } from '../themes';
@@ -9,6 +9,7 @@ import type { View } from './view';
 import { Background, Island } from './Environment';
 import { ProjectNode } from './ProjectNode';
 import { Edges } from './Edges';
+import { Label } from './Label';
 import { FileNodes } from './FileNodes';
 import { add3, fileNodes } from './util';
 
@@ -76,9 +77,7 @@ function SceneContent({ model, theme, view, changes, highlightIds, onSelectProje
       <CameraControls ref={controls} makeDefault minDistance={2} maxDistance={140} smoothTime={0.6} />
       <Island theme={theme} onClick={onBack} />
       {model.regions.map((r) => (
-        <Html key={r.name} position={r.center} center distanceFactor={40} style={{ pointerEvents: 'none' }} zIndexRange={[5, 0]}>
-          <div className="region-label" style={{ color: r.color, display: view.level === 'overview' ? undefined : 'none' }}>{r.name}</div>
-        </Html>
+        <Label key={r.name} position={r.center} factor={40} z={[0, 5]} className="region-label" color={r.color} hidden={view.level !== 'overview'} text={r.name} />
       ))}
       <Edges model={model} theme={theme} focusId={projectId} />
       {model.projects.map((p) => (

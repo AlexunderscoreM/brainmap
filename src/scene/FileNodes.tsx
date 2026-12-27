@@ -1,8 +1,9 @@
 import { useState } from 'react';
-import { Html, Line } from '@react-three/drei';
+import { Line } from '@react-three/drei';
 import type { Project } from '../core/types';
 import type { Theme } from '../themes';
 import { DriveLink } from './DriveLink';
+import { Label } from './Label';
 import { add3, pixelTexture, type FileNode } from './util';
 
 interface Props {
@@ -59,11 +60,7 @@ function FileDot({ node, theme, selected, onSelect }: { node: FileNode; theme: T
         <mesh visible={false}>
           <sphereGeometry args={[0.4, 6, 6]} />
         </mesh>
-        <Html center position={[0, 0.45, 0]} distanceFactor={12} style={{ pointerEvents: 'none' }} zIndexRange={[10, 0]}>
-          <div className={`file-label${selected ? ' selected' : ''}`} style={{ display: hover || selected || node.depth === 1 ? undefined : 'none' }}>
-            {node.entry.name}{isDir ? '/' : ''}
-          </div>
-        </Html>
+        <Label position={[0, 0.45, 0]} factor={12} z={[0, 10]} className={`file-label${selected ? ' selected' : ''}`} hidden={!(hover || selected || node.depth === 1)} text={node.entry.name + (isDir ? '/' : '')} />
       </group>
     </group>
   );

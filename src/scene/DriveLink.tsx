@@ -1,15 +1,16 @@
 import { useRef, useState } from 'react';
 import { useFrame } from '@react-three/fiber';
-import { Html, Line } from '@react-three/drei';
+import { Line } from '@react-three/drei';
 import type { Project } from '../core/types';
 import type { Theme } from '../themes';
+import { Label } from './Label';
 import { driveHubs, pixelTexture } from './util';
 
 /**
  * The connection between a project and its Google Drive folders. On the overview it is a small Drive node wired
  * to the project; with the project open, a hub with the folder's name that its files hang from.
  */
-export function DriveLink({ project, theme, open, dimmed, hidden, onSelect }: { project: Project; theme: Theme; open: boolean; dimmed: boolean; hidden?: boolean; onSelect: (id: string) => void }) {
+export function DriveLink({ project, theme, open, dimmed, onSelect }: { project: Project; theme: Theme; open: boolean; dimmed: boolean; onSelect: (id: string) => void }) {
   const hubs = driveHubs(project);
   // The overview shows one node for all folders of a project; they are told apart once it is open.
   return hubs.slice(0, open ? undefined : 1).map((h) => {
@@ -20,7 +21,6 @@ export function DriveLink({ project, theme, open, dimmed, hidden, onSelect }: { 
         at={open ? h.offset : [0, -1.7, 0]}
         theme={theme}
         dimmed={dimmed}
-        hidden={hidden}
         label={open ? `Drive: ${h.item.name}` : `Drive · ${files}`}
         big={open}
         onClick={() => (open ? window.open(h.item.url, '_blank', 'noreferrer') : onSelect(project.id))}
@@ -29,7 +29,7 @@ export function DriveLink({ project, theme, open, dimmed, hidden, onSelect }: { 
   });
 }
 
-function Hub({ at, theme, dimmed, hidden, label, big, onClick }: { at: [number, number, number]; theme: Theme; dimmed: boolean; hidden?: boolean; label: string; big: boolean; onClick: () => void }) {
+function Hub({ at, theme, dimmed, label, big, onClick }: { at: [number, number, number]; theme: Theme; dimmed: boolean; label: string; big: boolean; onClick: () => void }) {
   const [hover, setHover] = useState(false);
   const line = useRef<any>(null);
   const color = theme.colors.drive;
@@ -43,8 +43,8 @@ function Hub({ at, theme, dimmed, hidden, label, big, onClick }: { at: [number, 
       <Line ref={line} points={[[0, 0, 0], at]} color={color} lineWidth={big ? 3 : 2.2} dashed dashSize={0.22} gapSize={0.1} transparent opacity={0.9 * opacity} />
       <group
         position={at}
-        onClick={(e) => hidden || (e.stopPropagation(), onClick())}
-        onPointerOver={(e) => hidden || (e.stopPropagation(), setHover(true), (document.body.style.cursor = 'pointer'))}
+        onClick={(e) => (e.stopPropagation(), onClick())}
+        onPointerOver={(e) => (e.stopPropagation(), setHover(true), (document.body.style.cursor = 'pointer'))}
         onPointerOut={() => (setHover(false), (document.body.style.cursor = ''))}
       >
         {/* A three-sided prism, like Drive's own triangle. */}
@@ -59,9 +59,7 @@ function Hub({ at, theme, dimmed, hidden, label, big, onClick }: { at: [number, 
         <mesh visible={false}>
           <sphereGeometry args={[0.5, 6, 6]} />
         </mesh>
-        <Html center position={[0, -0.55, 0]} distanceFactor={big ? 11 : 22} style={{ pointerEvents: 'none' }} zIndexRange={big ? [12, 11] : [9, 0]}>
-          <div className="drive-label" style={{ display: dimmed || hidden ? 'none' : undefined }}>{label}</div>
-        </Html>
+        <Label position={[0, -0.55, 0]} factor={big ? 11 : 22} z={big ? [11, 12] : [0, 9]} className="drive-label" hidden={dimmed} text={label} />
       </group>
     </group>
   );
