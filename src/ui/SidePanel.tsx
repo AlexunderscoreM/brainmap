@@ -2,6 +2,9 @@ import { useMemo, useState } from 'react';
 import type { Config, FileEntry, Model, Project, SourceItem } from '../core/types';
 import type { Settings } from '../sources/settings';
 import type { View } from '../scene/view';
+import { getDriveToken, getFolder } from '../sources/drive';
+import { parseDriveFolderId } from '../sources/settings';
+import { DocsSection, NoteBox } from './Docs';
 import { Preview } from './Preview';
 import { timeAgo } from './format';
 
@@ -34,7 +37,7 @@ export const splitFileKey = (k: string): [string, string] => {
   return [k.slice(0, i), k.slice(i + 2)];
 };
 
-function FilePanel({ project, item, file, settings, demo, onBack, onSelectFile }: Props & { project: Project; item: SourceItem; file: FileEntry }) {
+function FilePanel({ project, item, file, config, updateConfig, settings, demo, onBack, onSelectFile }: Props & { project: Project; item: SourceItem; file: FileEntry }) {
   const children = file.type === 'dir' ? item.files.filter((f) => f.path.startsWith(file.path + '/') && !f.path.slice(file.path.length + 1).includes('/')) : [];
   return (
     <aside className="panel side">
@@ -46,6 +49,7 @@ function FilePanel({ project, item, file, settings, demo, onBack, onSelectFile }
         {file.modified && <span>edited {timeAgo(file.modified)}</span>}
         {file.mimeType && <span>{file.mimeType.replace('application/vnd.google-apps.', 'Google ')}</span>}
       </p>
+      {file.type === 'file' && <NoteBox item={item} file={file} config={config} updateConfig={updateConfig} />}
       {file.url && (
         <a className="button" href={file.url} target="_blank" rel="noreferrer">
           Open in {item.source === 'github' ? 'GitHub' : 'Drive'} ↗
@@ -60,7 +64,12 @@ function FilePanel({ project, item, file, settings, demo, onBack, onSelectFile }
   );
 }
 
-function ProjectPanel({ project, model, config, updateConfig, onSelectProject, onSelectFile, onBack }: Props & { project: Project }) {
+const docCount = (m: SourceItem) => {
+  const n = m.files.filter((f) => f.type === 'file').length;
+  return `${n} file${n === 1 ? '' : 's'}`;
+};
+
+function ProjectPanel({ project, model, config, settings, demo, updateConfig, onSelectProject, onSelectFile, onBack }: Props & { project: Project }) {
   const [tagInput, setTagInput] = useState('');
   const [fileFilter, setFileFilter] = useState('');
   const memberKeys = project.members.map((m) => m.key);
@@ -94,6 +103,7 @@ function ProjectPanel({ project, model, config, updateConfig, onSelectProject, o
     updateConfig((c) => ({
       ...c,
       links: c.links.filter(([a, b]) => a !== key && b !== key),
+      folders: c.folders.filter((f) => `drive:${f.id}` !== key),
       rejected: [...c.rejected, ...project.members.filter((m) => m.key !== key).map((m) => [m.key, key] as [string, string])],
     }));
   const decide = (a: string, b: string, approve: boolean) =>
@@ -136,8 +146,10 @@ function ProjectPanel({ project, model, config, updateConfig, onSelectProject, o
           <div key={m.key} className="member">
             <span className={`src ${m.source}`}>{m.source === 'github' ? 'GitHub' : 'Drive'}</span>
             <a href={m.url} target="_blank" rel="noreferrer">{m.fullName ?? m.name} ↗</a>
+            {m.source === 'drive' && !m.pending && <span className="muted small"> {docCount(m)}</span>}
             {project.members.length > 1 && <button className="link small" title="Split this source into its own project" onClick={() => unlink(m.key)}>unlink</button>}
             {m.description && <p className="muted small">{m.description}</p>}
+            {m.pending && <p className="muted small">Tied. Press Sync to read what's in it.</p>}
           </div>
         ))}
         {suggestions.map((s) => {
@@ -150,7 +162,10 @@ function ProjectPanel({ project, model, config, updateConfig, onSelectProject, o
             </div>
           );
         })}
+        <TieDrive project={project} model={model} settings={settings} demo={demo} updateConfig={updateConfig} />
       </section>
+
+      <DocsSection key={project.id} project={project} config={config} settings={settings} demo={demo} onOpen={(k) => onSelectFile(project.id, k)} />
 
       <section>
         <h3>Tags</h3>
@@ -190,7 +205,7 @@ function ProjectPanel({ project, model, config, updateConfig, onSelectProject, o
         <section>
           <h3>Recent commits</h3>
           {project.members.flatMap((m) => m.recentCommits ?? []).slice(0, 5).map((c) => (
-            <div key={c.sha} className="commit"><code>{c.sha}</code> {c.message} <span className="muted small">{timeAgo(c.date)}</span></div>
+            <div key={c.sha + c.message} className="commit"><code>{c.sha}</code> {c.message} <span className="muted small">{timeAgo(c.date)}</span></div>
           ))}
         </section>
       )}
@@ -211,6 +226,43 @@ function ProjectPanel({ project, model, config, updateConfig, onSelectProject, o
         {project.members.some((m) => m.filesTruncated) && <p className="muted small">Very large project: only the first files were captured.</p>}
       </section>
     </aside>
+  );
+}
+
+/** Tie the project to a Drive folder: one that is already on the map, or any other one by its link. */
+function TieDrive({ project, model, settings, demo, updateConfig }: Pick<Props, 'model' | 'settings' | 'demo' | 'updateConfig'> & { project: Project }) {
+  const [link, setLink] = useState('');
+  const others = model.projects.filter((p) => p.id !== project.id && p.members.every((m) => m.source === 'drive'));
+  // A pair that was once split must not stay blocked.
+  const allow = (rejected: Config['rejected'], key: string) => rejected.filter((r) => !(r.includes(key) && project.members.some((m) => r.includes(m.key))));
+
+  const add = async () => {
+    const id = parseDriveFolderId(link);
+    if (!/^[\w-]{10,}$/.test(id)) return;
+    let name = 'Drive folder';
+    if (!demo && settings.googleClientId) {
+      try {
+        name = (await getFolder(await getDriveToken(settings.googleClientId), id)).name;
+      } catch { /* the next sync brings the name */ }
+    }
+    updateConfig((c) => ({ ...c, rejected: allow(c.rejected, `drive:${id}`), folders: [...c.folders.filter((f) => f.id !== id), { id, name, to: project.id }] }));
+    setLink('');
+  };
+
+  return (
+    <details>
+      <summary className="small">Tie a Google Drive folder</summary>
+      {others.length > 0 && (
+        <select value="" aria-label="Drive folder on the map" onChange={(e) => { const k = e.target.value; if (k) updateConfig((c) => ({ ...c, rejected: allow(c.rejected, k), links: [...c.links, [project.id, k]] })); }}>
+          <option value="">One that's on the map…</option>
+          {others.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
+        </select>
+      )}
+      <form className="row" onSubmit={(e) => { e.preventDefault(); add(); }}>
+        <input placeholder="or paste a folder link" aria-label="Drive folder link" value={link} onChange={(e) => setLink(e.target.value)} />
+        <button disabled={!link.trim()}>Tie</button>
+      </form>
+    </details>
   );
 }
 

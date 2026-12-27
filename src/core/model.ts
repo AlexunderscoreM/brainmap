@@ -23,9 +23,22 @@ class UnionFind {
 
 export const SUGGEST_THRESHOLD = 0.7;
 
+/** A Drive folder you just tied to a project shows at once, empty until the next sync reads it. */
+function withLinkedFolders(items: SourceItem[], config: Config): SourceItem[] {
+  const have = new Set(items.map((i) => i.key));
+  const fresh = (config.folders ?? []).filter((f) => !have.has(`drive:${f.id}`) && have.has(f.to));
+  return [
+    ...items,
+    ...fresh.map((f): SourceItem => ({
+      key: `drive:${f.id}`, source: 'drive', name: f.name, url: `https://drive.google.com/drive/folders/${f.id}`,
+      topics: [], lastActivity: '', files: [], references: [], pending: true,
+    })),
+  ];
+}
+
 /** Pure: snapshot + your choices -> everything the viewer draws. */
 export function buildModel(snapshot: Snapshot, config: Config, regionPalette: string[]): Model {
-  const items = snapshot.items;
+  const items = withLinkedFolders(snapshot.items, config);
   const itemByKey = new Map(items.map((i) => [i.key, i]));
   const rejected = new Set(config.rejected.map(([a, b]) => pairKey(a, b)));
   const uf = new UnionFind();
@@ -48,6 +61,8 @@ export function buildModel(snapshot: Snapshot, config: Config, regionPalette: st
   for (const [a, b] of config.links) {
     if (itemByKey.has(a) && itemByKey.has(b)) uf.union(a, b);
   }
+
+  for (const f of config.folders ?? []) if (itemByKey.has(f.to)) uf.union(f.to, `drive:${f.id}`);
 
   // 3. Group into projects.
   const groups = new Map<string, SourceItem[]>();

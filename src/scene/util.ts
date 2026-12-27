@@ -1,7 +1,8 @@
 import * as THREE from 'three';
-import type { FileEntry, Project } from '../core/types';
+import type { FileEntry, Project, SourceItem } from '../core/types';
 import type { Theme } from '../themes';
 import { hashString } from '../core/text';
+import { driveMembers } from '../core/docs';
 
 export function progressColor(theme: Theme, v: number | null): THREE.Color {
   if (v === null) return new THREE.Color(theme.colors.unknown);
@@ -61,6 +62,15 @@ export interface FileNode {
 const MAX_TOP = 22;
 const MAX_CHILDREN = 5;
 
+export interface DriveHub {
+  item: SourceItem;
+  offset: [number, number, number];
+}
+
+/** One hub per Drive folder a project is tied to: below the project when it is open, so its files visibly hang from Drive. */
+export const driveHubs = (project: Project): DriveHub[] =>
+  driveMembers(project).map((item, i, all) => ({ item, offset: [(i - (all.length - 1) / 2) * 2.4, -2.1, 0] }));
+
 /**
  * Files shown as orbiting nodes at the project level: top-level entries in a ring
  * (one ring per source, tilted differently), plus a few children of each folder.
@@ -68,6 +78,7 @@ const MAX_CHILDREN = 5;
  */
 export function fileNodes(project: Project): FileNode[] {
   const out: FileNode[] = [];
+  const hubs = new Map(driveHubs(project).map((h) => [h.item.key, h.offset]));
   project.members.forEach((m, mi) => {
     const top = m.files.filter((f) => !f.path.includes('/')).sort(dirsFirst).slice(0, MAX_TOP);
     const tilt = mi === 0 ? 0.25 : -0.6;
@@ -75,7 +86,7 @@ export function fileNodes(project: Project): FileNode[] {
     top.forEach((f, i) => {
       const a = (i / top.length) * Math.PI * 2 + mi * 0.4;
       const offset: [number, number, number] = [Math.cos(a) * radius, Math.sin(a) * radius * Math.sin(tilt), Math.sin(a) * radius * Math.cos(tilt)];
-      out.push({ key: `${m.key}::${f.path}`, memberKey: m.key, source: m.source, entry: f, depth: 1, offset });
+      out.push({ key: `${m.key}::${f.path}`, memberKey: m.key, source: m.source, entry: f, depth: 1, offset, parentOffset: hubs.get(m.key) });
       if (f.type !== 'dir') return;
       const kids = m.files.filter((c) => c.path.startsWith(f.path + '/') && !c.path.slice(f.path.length + 1).includes('/')).sort(dirsFirst).slice(0, MAX_CHILDREN);
       kids.forEach((c, j) => {

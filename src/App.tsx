@@ -6,6 +6,7 @@ import { SidePanel } from './ui/SidePanel';
 import { ChangesDialog, SettingsDialog, SuggestionsDialog, SyncDialog, WarningsDialog } from './ui/Dialogs';
 import { timeAgo } from './ui/format';
 import { buildModel } from './core/model';
+import { projectDocs } from './core/docs';
 import { diffModels, noChanges } from './core/diff';
 import { demoSnapshot } from './core/demo';
 import { emptyConfig, type Config, type Snapshot } from './core/types';
@@ -104,7 +105,7 @@ export default function App() {
     setSyncError(undefined);
     setSyncLog([]);
     try {
-      const snap = await runSync(settings, (m) => setSyncLog((l) => [...l, m]));
+      const snap = await runSync(settings, config, (m) => setSyncLog((l) => [...l, m]));
       setPrevious(demo ? null : snapshot);
       setSnapshot(snap);
       setDemo(false);
@@ -195,9 +196,22 @@ export default function App() {
       .filter((p) => p.name.toLowerCase().includes(q) || p.tags.some((t) => t.includes(q)) || p.region.toLowerCase().includes(q) || p.members.some((m) => m.name.toLowerCase().includes(q)))
       .slice(0, 8);
   }, [model, query]);
-  const highlightIds = useMemo(() => (query.trim() && results.length ? new Set(results.map((r) => r.id)) : null), [query, results]);
-  const pickResult = (id: string) => {
-    selectProject(id);
+  // Documents by name, content or use: open right at the file.
+  const docResults = useMemo(() => {
+    const q = query.trim().toLowerCase();
+    if (!model || q.length < 2) return [];
+    return model.projects
+      .flatMap((p) => projectDocs(p, config).map((d) => ({ p, d })))
+      .filter(({ d }) => (d.note || d.item.source === 'drive') && [d.file.name, d.note?.about, d.note?.usedFor].some((t) => t?.toLowerCase().includes(q)))
+      .slice(0, 6);
+  }, [model, config, query]);
+  const highlightIds = useMemo(
+    () => (query.trim() && (results.length || docResults.length) ? new Set([...results.map((r) => r.id), ...docResults.map((r) => r.p.id)]) : null),
+    [query, results, docResults],
+  );
+  const pickResult = (id: string, fileKey?: string) => {
+    if (fileKey) selectFile(id, fileKey);
+    else selectProject(id);
     setQuery('');
     searchRef.current?.blur();
   };
@@ -232,15 +246,18 @@ export default function App() {
         <div className="search">
           <input
             ref={searchRef}
-            placeholder="Search projects, tags…  ( / )"
+            placeholder="Search projects, documents, tags…  ( / )"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
-            onKeyDown={(e) => e.key === 'Enter' && results[0] && pickResult(results[0].id)}
+            onKeyDown={(e) => e.key === 'Enter' && (results[0] ? pickResult(results[0].id) : docResults[0] && pickResult(docResults[0].p.id, docResults[0].d.key))}
           />
-          {results.length > 0 && (
+          {results.length + docResults.length > 0 && (
             <ul className="results panel">
               {results.map((r) => (
                 <li key={r.id}><button className="link" onMouseDown={(e) => (e.preventDefault(), pickResult(r.id))}>{r.name} <span className="muted small">{r.region}</span></button></li>
+              ))}
+              {docResults.map(({ p, d }) => (
+                <li key={d.key}><button className="link" onMouseDown={(e) => (e.preventDefault(), pickResult(p.id, d.key))}>📄 {d.file.name} <span className="muted small">{p.name}</span></button></li>
               ))}
             </ul>
           )}
@@ -261,7 +278,7 @@ export default function App() {
       {snapshot && (
         <footer className="statusbar">
           <span>Snapshot {timeAgo(snapshot.takenAt)}</span>
-          <span>{model?.projects.length} projects · {snapshot.items.filter((i) => i.source === 'github').length} repos · {snapshot.items.filter((i) => i.source === 'drive').length} Drive folders</span>
+          <span>{model?.projects.length} projects · {snapshot.items.filter((i) => i.source === 'github').length} repos · {snapshot.items.filter((i) => i.source === 'drive').length} <span className="legend">Drive folders</span></span>
           {snapshot.warnings.length > 0 && <button className="link warn" onClick={() => setDialog('warnings')}>{snapshot.warnings.length} warnings</button>}
           {saveState === 'saving' && <span>saving…</span>}
           {saveState === 'error' && <span className="warn">couldn't save your changes</span>}

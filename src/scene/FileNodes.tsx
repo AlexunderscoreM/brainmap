@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Html, Line } from '@react-three/drei';
 import type { Project } from '../core/types';
 import type { Theme } from '../themes';
+import { DriveLink } from './DriveLink';
 import { add3, pixelTexture, type FileNode } from './util';
 
 interface Props {
@@ -16,6 +17,7 @@ interface Props {
 export function FileNodes({ project, nodes, theme, selectedKey, onSelect }: Props) {
   return (
     <group position={project.position}>
+      <DriveLink project={project} theme={theme} open dimmed={false} onSelect={onSelect} />
       {nodes.map((n) => (
         <FileDot key={n.key} node={n} theme={theme} selected={n.key === selectedKey} onSelect={onSelect} />
       ))}

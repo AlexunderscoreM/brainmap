@@ -68,5 +68,20 @@ npm run dev     # http://localhost:5173
   3. checkboxes (`- [ ]` / `- [x]`) in `README`/`TODO`/`ROADMAP`/`TASKS` files, or in a Google Doc in the
      project folder whose name contains *roadmap*, *todo*, *tasks* or *checklist*
   4. the closed/total issue ratio
+- **Descriptions**: a file's description in Drive is shown with the file. Write it like this (each line after the first is optional):
+
+  ```
+  What it contains, one or two sentences.
+
+  Used for: what it was used for
+  Chat: title - https://claude.ai/...
+  Original: https://...
+  Date: 2026-12-27
+  ```
+
+  You can also add or change one in the app (open the file → *Edit description*). That version is kept in `brainmap-data`
+  and wins over the one in Drive; the app never writes to Drive.
+- **Drive folders elsewhere**: open a project → *Tie a Google Drive folder* → paste the folder's link, then Sync.
+- **Loose files** lying directly in the Projects folder show up together as one project, "Projects (loose files)".
 - **Linking**: a repo and a Drive folder whose names match (`pixel-dungeon` = "Pixel Dungeon") merge automatically.
   Near matches appear under **Links**.

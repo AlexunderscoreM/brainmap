@@ -84,13 +84,22 @@ function repoFiles(name: string, flavor: string): FileEntry[] {
   }));
 }
 
+const DEMO_NOTES: Record<string, string> = {
+  Notes: 'Meeting notes and open questions, newest first.\n\nUsed for: picking what to build next in the planning chat\nChat: Planning the next release - https://claude.ai/\nDate: 2026-11-20',
+  Research: 'Comparison of five similar projects: price, strong points and gaps.\n\nUsed for: deciding which features to leave out\nChat: Market research - https://claude.ai/\nDate: 2026-11-02',
+  'Handoff.pdf': 'Everything needed to pick the project up again: how it is built, what works and what is left.\n\nUsed for: moving the work to a new chat when the old one was nearly full\nChat: Building version 2 - https://claude.ai/\nDate: 2026-12-01',
+  'Walkthrough.mp4': 'Two-minute screen recording of the main steps.\n\nUsed for: showing a bug that only happens on a phone\nDate: 2026-11-28',
+  'Assets/moodboard.png': 'Colors, type and pictures for the look of the project.\n\nUsed for: agreeing on the style before any screens were made\nChat: Design direction - https://claude.ai/\nDate: 2026-10-15',
+};
+
 function driveFiles(name: string): FileEntry[] {
-  const docs = ['Notes', 'Roadmap', 'Research', 'Assets', 'Assets/moodboard.png', 'Assets/logo.svg', 'Budget'];
+  const docs = ['Notes', 'Roadmap', 'Research', 'Handoff.pdf', 'Walkthrough.mp4', 'Assets', 'Assets/moodboard.png', 'Assets/logo.svg', 'Budget'];
   return docs.map((d, i) => ({
     path: d,
     name: d.split('/').pop()!,
     type: d === 'Assets' ? 'dir' : 'file',
     id: `${name}-${i}`,
-    mimeType: d === 'Assets' ? 'application/vnd.google-apps.folder' : d.endsWith('.png') ? 'image/png' : d === 'Budget' ? 'application/vnd.google-apps.spreadsheet' : 'application/vnd.google-apps.document',
+    description: DEMO_NOTES[d],
+    mimeType: d.endsWith('.pdf') ? 'application/pdf' : d.endsWith('.mp4') ? 'video/mp4' : d.endsWith('.svg') ? 'image/svg+xml' : d === 'Assets' ? 'application/vnd.google-apps.folder' : d.endsWith('.png') ? 'image/png' : d === 'Budget' ? 'application/vnd.google-apps.spreadsheet' : 'application/vnd.google-apps.document',
   }));
 }

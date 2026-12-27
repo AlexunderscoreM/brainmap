@@ -4,6 +4,7 @@ import { Html } from '@react-three/drei';
 import * as THREE from 'three';
 import type { Project } from '../core/types';
 import type { Theme } from '../themes';
+import { DriveLink } from './DriveLink';
 import { pixelTexture, progressColor } from './util';
 import { seeded } from '../core/text';
 
@@ -63,6 +64,11 @@ export function ProjectNode({ project, theme, regionColor, selected, dimmed, isN
         <mesh visible={false}>
           <sphereGeometry args={[1.1, 8, 8]} />
         </mesh>
+      </group>
+      {/* An open project's hubs are drawn with its files (FileNodes), which this group's scale must not move.
+          Hidden, not unmounted: see the label below. */}
+      <group visible={!selected}>
+        <DriveLink project={project} theme={theme} open={false} dimmed={dimmed} hidden={selected} onSelect={onSelect} />
       </group>
       {(isNew || selected) && <Halo color={selected ? theme.colors.highlight : theme.colors.progressHigh} />}
       {/* Always mounted (toggling drei <Html> mount/unmount races React 19's commit); visibility via CSS. */}

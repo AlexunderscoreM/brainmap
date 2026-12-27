@@ -1,14 +1,17 @@
 import { useEffect, useState } from 'react';
 import type { FileEntry, SourceItem } from '../core/types';
 import { encodePath, gh } from '../sources/github';
-import { getDriveText, getDriveToken, hasDriveToken } from '../sources/drive';
+import { getDriveBlob, getDriveText, getDriveToken, hasDriveToken } from '../sources/drive';
 import type { Settings } from '../sources/settings';
 
 const IMG = /\.(png|jpe?g|gif|webp|svg|bmp|ico)$/i;
+const FRAME = /\.(pdf|html?)$/i;
+const AV = /\.(mp4|mov|webm|m4v|mp3|wav|m4a|ogg|aac|flac)$/i;
 const BINARY = /\.(zip|gz|tar|exe|dll|so|bin|pdf|mp[34]|mov|wav|ogg|ttf|otf|woff2?|unity|asset|prefab|fbx|blend|psd)$/i;
 const MAX_BYTES = 400_000;
+const MAX_MEDIA_BYTES = 80_000_000;
 
-type State = { kind: 'idle' | 'loading' | 'needs-signin' | 'none' } | { kind: 'text'; text: string } | { kind: 'image'; url: string } | { kind: 'error'; message: string };
+type State = { kind: 'idle' | 'loading' | 'needs-signin' | 'none' } | { kind: 'text'; text: string } | { kind: 'image' | 'video' | 'audio' | 'pdf'; url: string } | { kind: 'page'; html: string } | { kind: 'error'; message: string };
 
 /** Live preview fetched on click (snapshots store metadata only). */
 export function Preview({ item, file, settings, demo }: { item: SourceItem; file: FileEntry; settings: Settings; demo: boolean }) {
@@ -17,7 +20,9 @@ export function Preview({ item, file, settings, demo }: { item: SourceItem; file
   const load = async (allowPopup: boolean) => {
     if (demo) return setState({ kind: 'none' });
     if (file.type === 'dir') return setState({ kind: 'none' });
-    if ((file.size ?? 0) > MAX_BYTES) return setState({ kind: 'error', message: 'File is too large to preview.' });
+    const mt = file.mimeType ?? '';
+    const big = IMG.test(file.name) || AV.test(file.name) || FRAME.test(file.name) || /^(image|video|audio)\//.test(mt) || mt === 'application/pdf';
+    if ((file.size ?? 0) > (big ? MAX_MEDIA_BYTES : MAX_BYTES)) return setState({ kind: 'error', message: 'File is too large to preview.' });
     setState({ kind: 'loading' });
     try {
       if (item.source === 'github') {
@@ -29,10 +34,9 @@ export function Preview({ item, file, settings, demo }: { item: SourceItem; file
       }
       if (!hasDriveToken() && !allowPopup) return setState({ kind: 'needs-signin' });
       const token = await getDriveToken(settings.googleClientId);
-      if (file.mimeType?.startsWith('image/')) {
-        const res = await fetch(`https://www.googleapis.com/drive/v3/files/${file.id}?alt=media`, { headers: { Authorization: `Bearer ${token}` } });
-        return setState(res.ok ? { kind: 'image', url: URL.createObjectURL(await res.blob()) } : { kind: 'error', message: `Drive ${res.status}` });
-      }
+      const kind = mt === 'application/pdf' ? 'pdf' : (['image', 'video', 'audio'] as const).find((k) => mt.startsWith(`${k}/`));
+      if (kind) return setState({ kind, url: URL.createObjectURL(await getDriveBlob(token, file.id)) });
+      if (mt === 'text/html') return setState({ kind: 'page', html: await (await getDriveBlob(token, file.id)).text() });
       const text = await getDriveText(token, file);
       setState(text === null ? { kind: 'none' } : { kind: 'text', text });
     } catch (e) {
@@ -43,10 +47,10 @@ export function Preview({ item, file, settings, demo }: { item: SourceItem; file
   useEffect(() => {
     load(false);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [item.key, file.id]);
+  }, [item.key, file.id, demo]);
 
   useEffect(() => () => {
-    if (state.kind === 'image') URL.revokeObjectURL(state.url);
+    if ('url' in state) URL.revokeObjectURL(state.url);
   }, [state]);
 
   return (
@@ -56,6 +60,11 @@ export function Preview({ item, file, settings, demo }: { item: SourceItem; file
       {state.kind === 'none' && <p className="muted">{demo ? 'Previews are not available for demo data.' : 'No preview for this kind of file.'}</p>}
       {state.kind === 'error' && <p className="warn">{state.message}</p>}
       {state.kind === 'image' && <img src={state.url} alt={file.name} />}
+      {state.kind === 'video' && <video src={state.url} controls playsInline />}
+      {state.kind === 'audio' && <audio src={state.url} controls />}
+      {state.kind === 'pdf' && <iframe src={state.url} title={file.name} />}
+      {/* No same-origin: a saved page can run its own scripts but can't reach this app or its tokens. */}
+      {state.kind === 'page' && <iframe srcDoc={state.html} sandbox="allow-scripts" title={file.name} />}
       {state.kind === 'text' && <pre>{state.text.length > 60_000 ? state.text.slice(0, 60_000) + '\n…' : state.text}</pre>}
     </div>
   );

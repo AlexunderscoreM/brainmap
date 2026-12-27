@@ -1,6 +1,6 @@
-import type { Snapshot, SourceItem } from '../core/types';
+import type { Config, Snapshot, SourceItem } from '../core/types';
 import { getLogin, listRepos, scanRepo } from './github';
-import { getDriveToken, scanDriveFolder, scanDriveRoot } from './drive';
+import { getDriveToken, getFolder, scanDriveFolder, scanDriveRoot } from './drive';
 import { parseDriveFolderId, type Settings } from './settings';
 import { getSha, writeJson } from './dataRepo';
 
@@ -19,7 +19,7 @@ async function pool<T, R>(items: T[], size: number, fn: (t: T) => Promise<R>): P
 }
 
 /** Take a fresh snapshot of GitHub + Drive and commit it to the data repo. */
-export async function runSync(settings: Settings, log: (msg: string) => void): Promise<Snapshot> {
+export async function runSync(settings: Settings, config: Config, log: (msg: string) => void): Promise<Snapshot> {
   const warnings: string[] = [];
   const items: SourceItem[] = [];
   const snapshot: Snapshot = { version: 1, takenAt: new Date().toISOString(), items, warnings };
@@ -61,8 +61,18 @@ export async function runSync(settings: Settings, log: (msg: string) => void): P
 
   if (driveToken) {
     try {
-      const { rootName, folders } = await scanDriveRoot(driveToken, driveRoot, log);
+      const { rootName, folders, loose } = await scanDriveRoot(driveToken, driveRoot, log);
       snapshot.driveRootName = rootName;
+      if (loose) items.push(loose);
+      // Folders elsewhere in Drive that you tied to a project.
+      for (const l of config.folders) {
+        if (l.id === driveRoot || folders.some((f) => f.id === l.id)) continue;
+        try {
+          folders.push(await getFolder(driveToken, l.id));
+        } catch (e) {
+          warnings.push(`Drive "${l.name}": ${(e as Error).message}`);
+        }
+      }
       let m = 0;
       const dItems = await pool(folders, 4, async (f) => {
         try {

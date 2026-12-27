@@ -13,6 +13,8 @@ export interface FileEntry {
   mimeType?: string;
   modified?: string;
   url?: string;
+  /** Drive description: what it contains and what it was used for (see docs.ts). */
+  description?: string;
 }
 
 export interface Checklist {
@@ -52,6 +54,8 @@ export interface SourceItem {
   recentCommits?: CommitInfo[];
   /** Other repos this item mentions (lowercased 'owner/repo' or names). */
   references: string[];
+  /** Tied in the app but not read yet. */
+  pending?: boolean;
 }
 
 export interface Snapshot {
@@ -77,6 +81,17 @@ export interface Config {
   tags: Record<string, string[]>;
   /** Manual progress 0..1 keyed by any member item key. */
   progress: Record<string, number>;
+  /** Descriptions written in the app, by noteKey (docs.ts). They win over the ones in Drive. */
+  docs: Record<string, string>;
+  /** Drive folders outside the Projects folder that you tied to a project; synced along with the rest. */
+  folders: LinkedFolder[];
+}
+
+export interface LinkedFolder {
+  id: string;
+  name: string;
+  /** Item key of any member of the project it belongs to. */
+  to: string;
 }
 
 export const emptyConfig = (): Config => ({
@@ -86,6 +101,8 @@ export const emptyConfig = (): Config => ({
   connections: [],
   tags: {},
   progress: {},
+  docs: {},
+  folders: [],
 });
 
 // ---------- Model: what the viewer renders (computed from snapshot + config) ----------

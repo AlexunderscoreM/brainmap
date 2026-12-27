@@ -9,6 +9,10 @@ its glow or ring shows how close it is to done.
   this snapshot with the previous one.
 - **Three levels.** All projects → one project (its files and folders orbit it) → one file (live preview,
   open in GitHub or Drive).
+- **Documents and media.** Open a project to see its documents, pictures and videos, each with what it contains and
+  what it was used for, and a link to the chat it came from. Search finds them by name, content or use.
+- **Drive connections.** A project tied to a Google Drive folder has a Drive node wired to it. Open the project and
+  its Drive files hang from that node; click the node to open the folder.
 - **Swappable themes.** Neural, Cosmos, Voxel and Blueprint. Each is one file in `src/themes/`.
 - **Keyboard.** `/` search · `←`/`→` previous or next project · `↑`/`↓` step through files · `Esc` back.
 
@@ -20,6 +24,7 @@ Click **Explore demo data** in Settings to try it without connecting anything. T
 |---|---|
 | `src/sources/` | GitHub, Drive and data-repo access, plus `sync.ts`, which builds the snapshot |
 | `src/core/` | Pure logic: linking, progress, regions/layout, diff (unit-tested) |
+| `src/core/docs.ts` | Documents of a project and the shape of their descriptions |
 | `src/themes/` | One config file per theme |
 | `src/scene/` | React Three Fiber scene |
 | `src/ui/` | Panels and dialogs |

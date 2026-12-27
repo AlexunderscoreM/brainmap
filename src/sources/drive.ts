@@ -101,6 +101,8 @@ export async function getFolder(token: string, id: string): Promise<DriveFile> {
   return res.json();
 }
 
+export const getDriveBlob = async (token: string, id: string): Promise<Blob> => (await drive(token, `/files/${id}?alt=media&supportsAllDrives=true`)).blob();
+
 /** Text content of a Drive file for previews / checklist parsing, or null if not text-like. */
 export async function getDriveText(token: string, file: { id: string; mimeType?: string }, preferMarkdown = false): Promise<string | null> {
   const mt = file.mimeType ?? '';
@@ -134,8 +136,43 @@ export async function scanDriveRoot(token: string, rootId: string, log: (s: stri
   const children = await listChildren(token, rootId);
   const folders = children.filter((c) => c.mimeType === FOLDER);
   log(`Drive: "${root.name}" has ${folders.length} project folders`);
-  return { rootName: root.name, folders };
+  return { rootName: root.name, folders, loose: looseFiles(root, children.filter((c) => c.mimeType !== FOLDER)) };
 }
+
+/** Files lying directly in the Projects folder belong to no project; they are shown together as one. */
+function looseFiles(root: DriveFile, files: DriveFile[]): SourceItem | null {
+  if (!files.length) return null;
+  return {
+    key: `drive:${root.id}`,
+    source: 'drive',
+    name: `${root.name} (loose files)`,
+    url: root.webViewLink ?? `https://drive.google.com/drive/folders/${root.id}`,
+    topics: [],
+    lastActivity: files.map((f) => f.modifiedTime).sort().at(-1)!,
+    files: files.slice(0, MAX_FILES).reduce<FileEntry[]>((all, c) => [...all, fileEntry(c, freePath(all, c.name))], []),
+    references: [],
+  };
+}
+
+/** Drive allows two files with one name in a folder; paths must differ, they are used as keys. */
+function freePath(files: FileEntry[], path: string): string {
+  const taken = (p: string) => files.some((f) => f.path === p);
+  let p = path;
+  for (let n = 2; taken(p); n++) p = `${path} (${n})`;
+  return p;
+}
+
+const fileEntry = (c: DriveFile, path: string): FileEntry => ({
+  path,
+  name: c.name,
+  type: c.mimeType === FOLDER ? 'dir' : 'file',
+  id: c.id,
+  mimeType: c.mimeType,
+  size: c.size ? Number(c.size) : undefined,
+  modified: c.modifiedTime,
+  url: c.webViewLink,
+  description: c.description || undefined,
+});
 
 export async function scanDriveFolder(token: string, folder: DriveFile): Promise<SourceItem> {
   const files: FileEntry[] = [];
@@ -153,17 +190,8 @@ export async function scanDriveFolder(token: string, folder: DriveFile): Promise
           truncated = true;
           break;
         }
-        const path = f.path ? `${f.path}/${c.name}` : c.name;
-        files.push({
-          path,
-          name: c.name,
-          type: c.mimeType === FOLDER ? 'dir' : 'file',
-          id: c.id,
-          mimeType: c.mimeType,
-          size: c.size ? Number(c.size) : undefined,
-          modified: c.modifiedTime,
-          url: c.webViewLink,
-        });
+        const path = freePath(files, f.path ? `${f.path}/${c.name}` : c.name);
+        files.push(fileEntry(c, path));
         if (c.modifiedTime > latest) latest = c.modifiedTime;
         if (c.mimeType === FOLDER) next.push({ id: c.id, path });
         else if (CHECKLIST_DOC.test(c.name) && (c.mimeType === GDOC || c.mimeType.startsWith('text/'))) checklistDocs.push({ file: c, path });
